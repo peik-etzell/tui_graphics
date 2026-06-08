@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://www.schemastore.org/clang-format.json
+BreakBeforeBraces: Allman
+IncludeBlocks: Regroup
+IndentCaseLabels: true
+IndentWidth: 4
+BinPackParameters: OnePerLine
+ColumnLimit: 80
+Cpp11BracedListStyle: false

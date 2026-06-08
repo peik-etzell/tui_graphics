@@ -1,0 +1,6 @@
+.direnv
+build
+.cache/clangd/index
+.envrc
+compile_commands.json
+main

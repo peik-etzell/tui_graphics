@@ -1,0 +1,53 @@
+#pragma once
+
+#include "math/vec.h"
+
+typedef struct
+{
+    float m11, m12;
+    float m21, m22;
+} Mat2;
+
+typedef struct
+{
+    float m11, m12, m13;
+    float m21, m22, m23;
+    float m31, m32, m33;
+} Mat3;
+
+typedef struct
+{
+    float m11, m12, m13, m14;
+    float m21, m22, m23, m24;
+    float m31, m32, m33, m34;
+    float m41, m42, m43, m44;
+} Mat4;
+
+#define MAT4_IDENTITY ((Mat4){ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 })
+
+#define mat_mulv(M, v)                                                         \
+    _Generic((M),                                                              \
+        Mat2 *: mat2_mul_vec,                                                  \
+        const Mat2 *: mat2_mul_vec,                                            \
+        Mat3 *: mat3_mul_vec,                                                  \
+        const Mat3 *: mat3_mul_vec,                                            \
+        Mat4 *: mat4_mul_vec,                                                  \
+        const Mat4 *: mat4_mul_vec)(M, v)
+#define mat_det(M)                                                             \
+    _Generic((M), const Mat2 *: mat2_det, const Mat3 *: mat3_det)(M)
+#define mat_inv(M)                                                             \
+    _Generic((M),                                                              \
+        Mat2 *: mat2_inv,                                                      \
+        const Mat2 *: mat2_inv,                                                \
+        const Mat3 *: mat3_inv)(M)
+
+Mat3 mat3_from_rows(Vec3 r1, Vec3 r2, Vec3 r3);
+
+float mat2_det(const Mat2 *m);
+Mat2 mat2_inv(const Mat2 *m);
+Mat3 mat3_inv(const Mat3 *m);
+Vec2 mat2_mul_vec(const Mat2 *m, Vec2 v);
+Vec3 mat3_mul_vec(const Mat3 *m, Vec3 v);
+Vec4 mat4_mul_vec(const Mat4 *m, Vec4 v);
+Vec3 vec_tfm(const Mat4 *m, Vec3 v);
+Vec3 vec_tfm_normal(const Mat4 *m, Vec3 v);
