@@ -70,6 +70,7 @@ static void render_resize(Renderer r, Rect viewport)
 
     *r = (struct Renderer_s){
         .viewport = viewport,
+        .capacity = r->capacity,
         .z_buf = realloc(r->z_buf, r->capacity * sizeof(r->z_buf[0])),
         .color = realloc(r->color, r->capacity * sizeof(r->color[0])),
     };
@@ -101,6 +102,7 @@ Renderer renderer_create(Rect viewport)
     *r = (struct Renderer_s){ 0 };
     r->capacity = 1;
     render_resize(r, viewport);
+    render_clear(r, COLOR_BLACK);
 
     return r;
 }
@@ -151,16 +153,13 @@ void render_draw_mesh(Renderer r,
         // to_vec3(mat_mulv(&scene->world_to_screen, to_vec4(n_w, 0.f)));
 
         Vec3 p2l = vec_sub(scene->light, p_w);
-        float d = vec_dot(n_w, p2l);
-        if (d < 0)
-        {
-            verts_color[i] = to_vec3(COLOR_WHITE);
-            continue;
-        }
 
-        float light_intensity = vec_dot(p2l, n_w) / vec_lensqrd(p2l);
-        verts_color[i] = vec_mul(to_vec3(mesh->mats[v.mat].diffuse),
-                                 vec_mul(scene->light_color, light_intensity));
+        float light_intensity = fmaxf(0, vec_dot(p2l, n_w) / vec_lensqrd(p2l));
+        Vec3 light = vec_mul(scene->light_color, light_intensity);
+        Vec3 darkness = { 0.1, 0.1, 0.1 };
+        light = vec_saturate(vec_add(light, darkness));
+
+        verts_color[i] = vec_mul(to_vec3(mesh->mats[v.mat].diffuse), light);
     }
 
     for (uint32_t t_idx = 0; t_idx < mesh->tris_size; ++t_idx)
@@ -203,7 +202,9 @@ void render_draw_mesh(Renderer r,
             verts_z[ci],
         };
         Mat3 tri_color =
-            mat3_from_rows(verts_color[ai], verts_color[bi], verts_color[ci]);
+            mat3_from_cols(verts_color[ai], verts_color[bi], verts_color[ci]);
+        Mat3 tri_normal = mat3_from_cols(verts_normal_w[ai], verts_normal_w[bi],
+                                         verts_normal_w[ci]);
 
         for (uint32_t row = min_y; row < max_y; ++row)
         {
@@ -223,18 +224,24 @@ void render_draw_mesh(Renderer r,
 
                     float z = vec_dot(bary, tri_z);
 
-                    // if (z < r->z_buf[fb_idx] && z > 0)
+                    if (z < r->z_buf[fb_idx] && z > 0)
                     {
-                        // Vec3 normal = vec_mul(, Vec3 b)
-                        // TODO
-                        r->color[fb_idx] = mat_mulv(&tri_color, bary);
+
+                        Vec3 normal = mat_mulv(&tri_normal, bary);
+                        if (vec_dot(VEC3_UNIT_Z, normal) > 0)
+                        { // Backface
+                            r->color[fb_idx] = to_vec3(COLOR_PURPLE);
+                        }
+                        else
+                        {
+                            r->color[fb_idx] = mat_mulv(&tri_color, bary);
+                            // r->color[fb_idx] = bary;
+                        }
                         r->z_buf[fb_idx] = z;
                     }
                 }
             }
         }
-
-        // mat_vec_mul(&scene->camera, verts_w[t.verts[0]]);
     }
 }
 
@@ -265,6 +272,7 @@ void render_ascii(const Renderer r)
             {
                 prev_color = cc;
                 printf("\x1B[38;2;%i;%i;%im", cc.r, cc.g, cc.b);
+                printf("\x1B[48;2;%i;%i;%im", cc.r, cc.g, cc.b);
             }
             putchar('&');
         }

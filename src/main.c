@@ -1,3 +1,4 @@
+#include "geom/box.h"
 #include "math/mat.h"
 #include "math/vec.h"
 #include "output/color.h"
@@ -6,6 +7,7 @@
 #include "output/scene.h"
 #include "output/term.h"
 #include "rect.h"
+#include "units.h"
 #include "util.h"
 
 #include <signal.h>
@@ -55,20 +57,28 @@ int main(int argc, char *argv[])
         .tris_size = arrlen(tris),
         .tris = tris,
     };
-    // render_sixel(r);
+
     Scene scene = {
-        .light = { 0 },
+        .light = { 0, -1, 1 },
         .light_color = to_vec3(COLOR_WHITE),
-        .world_to_screen = MAT4_IDENTITY,
+        .world_to_screen = create_projection(deg(80), 16. / 9),
     };
     Mat4 mesh_tfm = MAT4_IDENTITY;
-    render_draw_mesh(r, &scene, &mesh_tfm, &mesh);
+
+    // render_draw_mesh(r, &scene, &mesh_tfm, &mesh);
+
+    mesh_tfm = mat4_from_euler(0.2, 0.7, 2);
+    tfm_set_translation(&mesh_tfm, (Vec3){ .z = 2 });
+
+    Mesh box_mesh = box_create(1, 1, 1, mats[0]);
+    render_draw_mesh(r, &scene, &mesh_tfm, &box_mesh);
+
     render_ascii(r);
 
-    while (status != SIGINT)
+    // while (status != SIGINT)
     {
         // printf("sleeping\n");
-        sleep(1);
+        // sleep(1);
     }
 
     renderer_destroy(r);

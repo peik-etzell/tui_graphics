@@ -1,6 +1,8 @@
 #pragma once
 
 #include "output/color.h"
+
+#include <math.h>
 typedef struct
 {
     float x, y;
@@ -24,6 +26,10 @@ typedef struct
 #define VEC3_ZERO ((Vec3){ 0, 0, 0 })
 #define VEC4_ZERO ((Vec4){ 0, 0, 0, 0 })
 
+#define VEC3_UNIT_X ((Vec3){ 1, 0, 0 })
+#define VEC3_UNIT_Y ((Vec3){ 0, 1, 0 })
+#define VEC3_UNIT_Z ((Vec3){ 0, 0, 1 })
+
 #define vec_dot(x, y)                                                          \
     _Generic((x), Vec2: vec_dot2, Vec3: vec_dot3, Vec4: vec_dot4)((x), (y))
 #define vec_sub(x, y)                                                          \
@@ -43,6 +49,11 @@ typedef struct
 #define vec_lensqrd(x)                                                         \
     _Generic((x), Vec2: vec_dot2, Vec3: vec_dot3, Vec4: vec_dot4)(x, x)
 #define vec_len(x) sqrtf(vec_lensqrd(x))
+#define vec_saturate(x)                                                        \
+    _Generic((x),                                                              \
+        Vec2: vec2_saturate,                                                   \
+        Vec3: vec3_saturate,                                                   \
+        Vec4: vec4_saturate)((x))
 #define to_vec2(x) _Generic((x), Vec3: vec2_from_vec3, Vec4: vec2_from_vec4)(x)
 #define to_vec3(x, ...)                                                        \
     _Generic((x),                                                              \
@@ -87,3 +98,7 @@ Vec3 vec_mul_s3(Vec3 a, float b);
 Vec4 vec_mul_s4(Vec4 a, float b);
 
 Vec3 vec_cross(Vec3 a, Vec3 b);
+
+Vec2 vec2_saturate(Vec2 v);
+Vec3 vec3_saturate(Vec3 v);
+Vec4 vec4_saturate(Vec4 v);
