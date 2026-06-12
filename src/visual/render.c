@@ -42,41 +42,39 @@ struct Renderer_s
     Vec3 *color;
 };
 
-void render_clear(Renderer r, Color background)
+void renderer_reset(Renderer r, Rect viewport, Color background)
 {
+    uint32_t required = rect_width(viewport) * rect_height(viewport);
+    if (r->capacity < required)
+    {
+        if (r->capacity < 1)
+            r->capacity = 1;
+
+        do
+        {
+            r->capacity *= 2;
+        } while (r->capacity < required);
+
+        *r = (struct Renderer_s){
+            .viewport = viewport,
+            .capacity = r->capacity,
+            .z_buf = realloc(r->z_buf, r->capacity * sizeof(r->z_buf[0])),
+            .color = realloc(r->color, r->capacity * sizeof(r->color[0])),
+        };
+
+        if (!r->z_buf || !r->color)
+            DIE("realloc");
+    }
+    else
+    {
+        r->viewport = viewport;
+    }
+
     for (int i = 0; i < r->capacity; ++i)
     {
         r->z_buf[i] = FLT_MAX;
         r->color[i] = to_vec3(background);
     }
-}
-
-void render_resize(Renderer r, Rect viewport)
-{
-    uint32_t required = rect_width(viewport) * rect_height(viewport);
-    if (r->capacity >= required)
-    {
-        r->viewport = viewport;
-        return;
-    }
-
-    if (r->capacity < 1)
-        r->capacity = 1;
-
-    do
-    {
-        r->capacity *= 2;
-    } while (r->capacity < required);
-
-    *r = (struct Renderer_s){
-        .viewport = viewport,
-        .capacity = r->capacity,
-        .z_buf = realloc(r->z_buf, r->capacity * sizeof(r->z_buf[0])),
-        .color = realloc(r->color, r->capacity * sizeof(r->color[0])),
-    };
-
-    if (!r->z_buf || !r->color)
-        DIE("realloc");
 }
 
 static float min3(float a, float b, float c) { return fminf(a, fminf(b, c)); }
@@ -114,12 +112,12 @@ void renderer_destroy(Renderer r)
     free(r);
 }
 
-void render_draw_mesh(Renderer r,
-                      Vec3 light_position,
-                      Vec3 light_color,
-                      const Mat4 *world_to_screen,
-                      const Mat4 *mesh_tfm,
-                      const Mesh *mesh)
+void renderer_draw_mesh(Renderer r,
+                        Vec3 light_position,
+                        Vec3 light_color,
+                        const Mat4 *world_to_screen,
+                        const Mat4 *mesh_tfm,
+                        const Mesh *mesh)
 {
     Vec2 verts_pixel[mesh->verts_size];
     Vec3 verts_color[mesh->verts_size];
@@ -242,7 +240,7 @@ void render_draw_mesh(Renderer r,
     }
 }
 
-void render_sixel(const Renderer r)
+void renderer_output_sixel(const Renderer r)
 {
     const char sixel[] = "\033P1;0;0q"
                          "#0;2;0;0;0#1;2;100;100;0#2;2;0;100;0"
@@ -254,7 +252,7 @@ void render_sixel(const Renderer r)
     fflush(stdout);
 }
 
-void render_ascii(const Renderer r)
+void renderer_output_ascii(const Renderer r)
 {
     Color prev_color = { 0 };
     for (uint32_t row = r->viewport.min_y; row < r->viewport.max_y; ++row)

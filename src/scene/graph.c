@@ -30,12 +30,10 @@ void scene_update(Scene *s, float dt)
 {
     Rect viewport = { 0 };
     term_size(&viewport.max_x, &viewport.max_y);
-    render_resize(s->render, viewport);
+    renderer_reset(s->render, viewport, COLOR_BLACK);
 
     float aspect_ratio = 0.5f * (float)viewport.max_x / viewport.max_y;
     s->world_to_screen = create_projection(deg(30), aspect_ratio);
-
-    render_clear(s->render, COLOR_BLACK);
 }
 
 Scene *scene_create()
@@ -60,8 +58,8 @@ scene_draw_recurs(const Scene *scene, Mat4 parent_tfm, const Node *node)
     parent_tfm = mat4_mul(&parent_tfm, &node->tfm);
     if (node->mesh)
     {
-        render_draw_mesh(scene->render, scene->light, scene->light_color,
-                         &scene->world_to_screen, &parent_tfm, node->mesh);
+        renderer_draw_mesh(scene->render, scene->light, scene->light_color,
+                           &scene->world_to_screen, &parent_tfm, node->mesh);
     }
     for (uint32_t i = 0; i < node->children.size; ++i)
     {
@@ -72,7 +70,7 @@ scene_draw_recurs(const Scene *scene, Mat4 parent_tfm, const Node *node)
 void scene_draw(const Scene *scene)
 {
     scene_draw_recurs(scene, MAT4_IDENTITY, scene->root);
-    render_ascii(scene->render);
+    renderer_output_ascii(scene->render);
 }
 
 static uint32_t node_tri_count(const Node *node)
