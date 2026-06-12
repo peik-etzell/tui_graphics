@@ -3,7 +3,7 @@
 SHELL=/bin/sh
 
 BUILD = build
-CFLAGS := $(CFLAGS) -Isrc
+CFLAGS := $(CFLAGS) -Isrc -O3
 LDFLAGS := $(LDFLAGS) -lm
 
 EXE = main
