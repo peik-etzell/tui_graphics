@@ -16,8 +16,6 @@ void renderer_destroy(Renderer r);
 
 void render_resize(Renderer r, Rect viewport);
 
-// void render_draw_scene(Renderer r, const Scene *scene);
-
 void render_draw_mesh(Renderer r,
                       Vec3 light_position,
                       Vec3 light_color,

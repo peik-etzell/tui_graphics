@@ -147,10 +147,9 @@ void render_draw_mesh(Renderer r,
                 vec_add(vec_mul(to_vec2(p_screen), 1.f / p_screen.z), VEC2_ONE),
                 aaa),
             bbb);
-        // vec_add(vec_mul(to_vec2(p_screen), 1.f / p_screen.z), VEC2_ONE);
+
         verts_z[i] = p_screen.z;
         verts_normal_w[i] = n_w;
-        // to_vec3(mat_mulv(&scene->world_to_screen, to_vec4(n_w, 0.f)));
 
         Vec3 p2l = vec_sub(light_position, p_w);
 
@@ -210,8 +209,9 @@ void render_draw_mesh(Renderer r,
         };
         Mat3 tri_color =
             mat3_from_cols(verts_color[ai], verts_color[bi], verts_color[ci]);
-        Mat3 tri_normal = mat3_from_cols(verts_normal_w[ai], verts_normal_w[bi],
-                                         verts_normal_w[ci]);
+        // Mat3 tri_normal = mat3_from_cols(verts_normal_w[ai],
+        // verts_normal_w[bi],
+        //                                  verts_normal_w[ci]);
 
         for (uint32_t row = min_y; row < max_y; ++row)
         {
@@ -224,9 +224,7 @@ void render_draw_mesh(Renderer r,
 
                 uint32_t fb_idx = row * rect_width(r->viewport) + col;
 
-                // r->color[fb_idx] = to_vec3(COLOR_WHITE);
-                // r->color[fb_idx] = to_vec3(COLOR_WHITE);
-                if (d_ab >= -0.001 && d_bc >= -0.001 && d_ca >= -0.001)
+                if (d_ab >= 0 && d_bc >= 0 && d_ca >= 0)
                 {
                     Vec3 bary = to_barycentric(a, b, c, p);
 
@@ -235,16 +233,7 @@ void render_draw_mesh(Renderer r,
                     if (z < r->z_buf[fb_idx] && z > 0)
                     {
 
-                        Vec3 normal = mat_mulv(&tri_normal, bary);
-                        // if (vec_dot(VEC3_UNIT_Z, normal) > 0)
-                        // { // Backface
-                        //     r->color[fb_idx] = to_vec3(COLOR_PURPLE);
-                        // }
-                        // else
-                        {
-                            r->color[fb_idx] = mat_mulv(&tri_color, bary);
-                            // r->color[fb_idx] = bary;
-                        }
+                        r->color[fb_idx] = mat_mulv(&tri_color, bary);
                         r->z_buf[fb_idx] = z;
                     }
                 }
