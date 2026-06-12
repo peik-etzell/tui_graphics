@@ -32,7 +32,7 @@ Mesh *box_create(float x, float y, float z, Mat mat)
     Tri *tris = malloc(12 * sizeof(Tri));
     Mat *mats = malloc(sizeof(Mat));
 
-    if (!verts || !tris || !mats)
+    if (!m || !verts || !tris || !mats)
         DIE("malloc");
 
     mats[0] = mat;

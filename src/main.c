@@ -1,5 +1,6 @@
 #include "fs/obj.h"
 #include "geom/box.h"
+#include "geom/sphere.h"
 #include "geom/square.h"
 #include "math/mat.h"
 #include "math/vec.h"
@@ -30,8 +31,8 @@ int main(int argc, char *argv[])
     }
 
     Scene *s = scene_create();
-    s->light = (Vec3){ 0, -30, 10 };
-    s->light_color = vec_mul(to_vec3(COLOR_WHITE), 10.f);
+    s->light = (Vec3){ 5, -10, 10 };
+    s->light_color = vec_mul(to_vec3(COLOR_WHITE), 5.f);
 
     // Floor
     {
@@ -45,12 +46,20 @@ int main(int argc, char *argv[])
 
     // Box
     {
-        Node *floor = node_create_child(s->root);
-        floor->mesh = box_create(1.5, 1.5, 1.5, (Mat){ COLOR_GREEN });
+        Node *box = node_create_child(s->root);
+        box->mesh = box_create(1.5, 1.5, 1.5, (Mat){ COLOR_GREEN });
 
         Mat4 T = mat4_from_translation((Vec3){ 4, 2.75, 20 });
         Mat4 R = mat4_from_euler(deg(0), deg(60), deg(0));
-        floor->tfm = mat4_mul(&T, &R);
+        box->tfm = mat4_mul(&T, &R);
+    }
+
+    // Sphere
+    {
+        Node *sphere = node_create_child(s->root);
+        sphere->mesh = sphere_create(1, (Mat){ COLOR_GREEN }, 3);
+
+        sphere->tfm = mat4_from_translation((Vec3){ -4, 2.5, 20 });
     }
 
     // Cow
