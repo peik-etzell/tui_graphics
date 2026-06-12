@@ -64,7 +64,7 @@ int main(int argc, char *argv[])
     // Sphere
     {
         Node *sphere = node_create_child(s->root);
-        sphere->mesh = sphere_create(1, (Mat){ COLOR_GREEN }, 3);
+        sphere->mesh = sphere_create(1, (Mat){ COLOR_YELLOW }, 3);
 
         sphere->tfm = mat4_from_translation((Vec3){ -4, 2.5, 20 });
 
