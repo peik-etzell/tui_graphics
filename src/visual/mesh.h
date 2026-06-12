@@ -1,6 +1,7 @@
 #pragma once
 
 #include "color.h"
+#include "math/mat.h"
 #include "math/vec.h"
 
 #include <stdint.h>
@@ -34,4 +35,5 @@ typedef struct
     Tri *tris;
 } Mesh;
 
+Vert vert_tfm(const Mat4 *M, Vert v);
 void mesh_destroy(Mesh m);

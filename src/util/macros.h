@@ -7,5 +7,3 @@
     {                                                                          \
         fprintf(stderr, "FATAL: %s\n", msg);                                   \
     }
-
-float clampf(float v, float lo, float hi);

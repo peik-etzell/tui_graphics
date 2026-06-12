@@ -1,5 +1,5 @@
 #pragma once
 
-#include "output/mesh.h"
+#include "visual/mesh.h"
 
-Mesh box_create(float x, float y, float z, Mat mat);
+Mesh *box_create(float x, float y, float z, Mat mat);

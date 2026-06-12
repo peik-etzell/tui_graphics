@@ -4,7 +4,7 @@ SHELL=/bin/sh
 
 BUILD = build
 CFLAGS := $(CFLAGS) -Isrc
-LDFLAGS := $(LDFLAGS) -lm -pthread
+LDFLAGS := $(LDFLAGS) -lm
 
 EXE = main
 SRC = $(shell find src -type f -name "*.c")

@@ -1,8 +1,8 @@
 #include "box.h"
 
 #include "math/vec.h"
-#include "output/mesh.h"
-#include "util.h"
+#include "util/macros.h"
+#include "visual/mesh.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -23,10 +23,11 @@ static uint8_t faces[][3] = {
     { 3, 0, 4 }, { 4, 2, 1 }, { 5, 2, 0 },
 };
 
-Mesh box_create(float x, float y, float z, Mat mat)
+Mesh *box_create(float x, float y, float z, Mat mat)
 {
     float hx = x / 2, hy = y / 2, hz = z / 2;
 
+    Mesh *m = malloc(sizeof(Mesh));
     Vert *verts = malloc(24 * sizeof(Vert));
     Tri *tris = malloc(12 * sizeof(Tri));
     Mat *mats = malloc(sizeof(Mat));
@@ -85,7 +86,7 @@ Mesh box_create(float x, float y, float z, Mat mat)
         };
     }
 
-    return (Mesh){
+    *m = (Mesh){
         .mats_size = 1,
         .mats = mats,
 
@@ -95,4 +96,6 @@ Mesh box_create(float x, float y, float z, Mat mat)
         .tris_size = 12,
         .tris = tris,
     };
+
+    return m;
 }

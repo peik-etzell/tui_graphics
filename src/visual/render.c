@@ -1,13 +1,13 @@
 #include "render.h"
 
+#include "geom/rect.h"
 #include "math/mat.h"
 #include "math/vec.h"
-#include "output/color.h"
-#include "output/mesh.h"
-#include "output/scene.h"
-#include "output/term.h"
-#include "rect.h"
-#include "util.h"
+#include "util/macros.h"
+#include "util/math.h"
+#include "visual/color.h"
+#include "visual/mesh.h"
+#include "visual/term.h"
 
 #include <float.h>
 #include <math.h>
@@ -15,9 +15,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static uint32_t rect_width(Rect r) { return r.max_x - r.min_x; }
-static uint32_t rect_height(Rect r) { return r.max_y - r.min_y; }
 
 typedef struct
 {
@@ -45,7 +42,7 @@ struct Renderer_s
     Vec3 *color;
 };
 
-static void render_clear(Renderer r, Color background)
+void render_clear(Renderer r, Color background)
 {
     for (int i = 0; i < r->capacity; ++i)
     {
@@ -54,11 +51,14 @@ static void render_clear(Renderer r, Color background)
     }
 }
 
-static void render_resize(Renderer r, Rect viewport)
+void render_resize(Renderer r, Rect viewport)
 {
     uint32_t required = rect_width(viewport) * rect_height(viewport);
     if (r->capacity >= required)
+    {
+        r->viewport = viewport;
         return;
+    }
 
     if (r->capacity < 1)
         r->capacity = 1;
@@ -96,13 +96,10 @@ static Vec3 to_barycentric(Vec2 a, Vec2 b, Vec2 c, Vec2 p)
     return to_vec3(l1l2, l3);
 }
 
-Renderer renderer_create(Rect viewport)
+Renderer renderer_create()
 {
     Renderer r = malloc(sizeof(struct Renderer_s));
     *r = (struct Renderer_s){ 0 };
-    r->capacity = 1;
-    render_resize(r, viewport);
-    render_clear(r, COLOR_BLACK);
 
     return r;
 }
@@ -114,10 +111,13 @@ void renderer_destroy(Renderer r)
 
     free(r->color);
     free(r->z_buf);
+    free(r);
 }
 
 void render_draw_mesh(Renderer r,
-                      const Scene *scene,
+                      Vec3 light_position,
+                      Vec3 light_color,
+                      const Mat4 *world_to_screen,
                       const Mat4 *mesh_tfm,
                       const Mesh *mesh)
 {
@@ -132,7 +132,7 @@ void render_draw_mesh(Renderer r,
         Vec3 p_w = vec_tfm(mesh_tfm, v.p);
         Vec3 n_w = vec_tfm_normal(mesh_tfm, v.n);
 
-        Vec4 p_screen = mat_mulv(&scene->world_to_screen, to_vec4(p_w, 1.f));
+        Vec4 p_screen = mat_mulv(world_to_screen, to_vec4(p_w, 1.f));
         // (([-1,1] + 1) / 2) * width + min_x
         Vec2 aaa = {
             .x = rect_width(r->viewport) * 0.5f,
@@ -152,12 +152,12 @@ void render_draw_mesh(Renderer r,
         verts_normal_w[i] = n_w;
         // to_vec3(mat_mulv(&scene->world_to_screen, to_vec4(n_w, 0.f)));
 
-        Vec3 p2l = vec_sub(scene->light, p_w);
+        Vec3 p2l = vec_sub(light_position, p_w);
 
         float light_intensity = fmaxf(0, vec_dot(p2l, n_w) / vec_lensqrd(p2l));
-        Vec3 light = vec_mul(scene->light_color, light_intensity);
-        Vec3 darkness = { 0.1, 0.1, 0.1 };
-        light = vec_saturate(vec_add(light, darkness));
+        Vec3 light = vec_mul(light_color, light_intensity);
+        Vec3 ambient = { 0.3, 0.3, 0.3 };
+        light = vec_saturate(vec_add(light, ambient));
 
         verts_color[i] = vec_mul(to_vec3(mesh->mats[v.mat].diffuse), light);
     }
@@ -171,10 +171,9 @@ void render_draw_mesh(Renderer r,
         bi = t.b;
         ci = t.c;
 
-        Vec2 a, b, c;
-        a = verts_pixel[ai];
-        b = verts_pixel[bi];
-        c = verts_pixel[ci];
+        Vec2 a = verts_pixel[ai];
+        Vec2 b = verts_pixel[bi];
+        Vec2 c = verts_pixel[ci];
 
         uint32_t min_x, min_y, max_x, max_y;
         min_x = (uint32_t)clampf(min3(a.x, b.x, c.x), (float)r->viewport.min_x,
@@ -188,8 +187,10 @@ void render_draw_mesh(Renderer r,
                                  (float)r->viewport.min_y,
                                  (float)r->viewport.max_y);
 
-        printf("x: [%u, %u)\n", min_x, max_x);
-        printf("y: [%u, %u)\n", min_y, max_y);
+        // printf("{(%f, %f), (%f, %f), (%f, %f)}\n", a.x, a.y, b.x, b.y, c.x,
+        //        c.y);
+        // printf("x: [%u, %u)\n", min_x, max_x);
+        // printf("y: [%u, %u)\n", min_y, max_y);
 
         SdLine ab, bc, ca;
         ab = line_from_points(a, b);
@@ -218,7 +219,8 @@ void render_draw_mesh(Renderer r,
                 uint32_t fb_idx = row * rect_width(r->viewport) + col;
 
                 // r->color[fb_idx] = to_vec3(COLOR_WHITE);
-                if (d_ab > 0 && d_bc > 0 && d_ca > 0)
+                // r->color[fb_idx] = to_vec3(COLOR_WHITE);
+                if (d_ab >= -0.001 && d_bc >= -0.001 && d_ca >= -0.001)
                 {
                     Vec3 bary = to_barycentric(a, b, c, p);
 
@@ -228,11 +230,11 @@ void render_draw_mesh(Renderer r,
                     {
 
                         Vec3 normal = mat_mulv(&tri_normal, bary);
-                        if (vec_dot(VEC3_UNIT_Z, normal) > 0)
-                        { // Backface
-                            r->color[fb_idx] = to_vec3(COLOR_PURPLE);
-                        }
-                        else
+                        // if (vec_dot(VEC3_UNIT_Z, normal) > 0)
+                        // { // Backface
+                        //     r->color[fb_idx] = to_vec3(COLOR_PURPLE);
+                        // }
+                        // else
                         {
                             r->color[fb_idx] = mat_mulv(&tri_color, bary);
                             // r->color[fb_idx] = bary;
@@ -271,11 +273,16 @@ void render_ascii(const Renderer r)
             if (memcmp(&prev_color, &cc, sizeof(Color)) != 0)
             {
                 prev_color = cc;
-                printf("\x1B[38;2;%i;%i;%im", cc.r, cc.g, cc.b);
-                printf("\x1B[48;2;%i;%i;%im", cc.r, cc.g, cc.b);
+                term_bg(cc);
             }
-            putchar('&');
+            putchar(' ');
         }
     }
     fflush(stdout);
 }
+
+typedef struct
+{
+    const Mat4 *tfm;
+    const Mesh *mesh;
+} DrawOp;

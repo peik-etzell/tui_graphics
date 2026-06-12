@@ -5,14 +5,14 @@
 #include <math.h>
 #include <stdio.h>
 
-Vec2 mat2_mul_vec(const Mat2 *m, Vec2 v)
+Vec2 _mat2_mul_vec(const Mat2 *m, Vec2 v)
 {
     return (Vec2){
         .x = m->m11 * v.x + m->m12 * v.y,
         .y = m->m21 * v.x + m->m22 * v.y,
     };
 }
-Vec3 mat3_mul_vec(const Mat3 *m, Vec3 v)
+Vec3 _mat3_mul_vec(const Mat3 *m, Vec3 v)
 {
     return (Vec3){
         .x = m->m11 * v.x + m->m12 * v.y + m->m13 * v.z,
@@ -20,7 +20,7 @@ Vec3 mat3_mul_vec(const Mat3 *m, Vec3 v)
         .z = m->m31 * v.x + m->m32 * v.y + m->m33 * v.z,
     };
 }
-Vec4 mat4_mul_vec(const Mat4 *m, Vec4 v)
+Vec4 _mat4_mul_vec(const Mat4 *m, Vec4 v)
 {
     return (Vec4){
         .x = m->m11 * v.x + m->m12 * v.y + m->m13 * v.z + m->m14 * v.w,
@@ -46,11 +46,12 @@ Vec3 vec_tfm_normal(const Mat4 *m, Vec3 v)
         .z = m->m31 * v.x + m->m32 * v.y + m->m33 * v.z,
     };
 }
-float mat2_det(const Mat2 *m) { return m->m11 * m->m22 - m->m12 * m->m21; }
 
-Mat2 mat2_inv(const Mat2 *m)
+float _mat2_det(const Mat2 *m) { return m->m11 * m->m22 - m->m12 * m->m21; }
+
+Mat2 _mat2_inv(const Mat2 *m)
 {
-    float f = 1.f / mat2_det(m);
+    float f = 1.f / _mat2_det(m);
     return (Mat2){
         +m->m22 * f,
         -m->m12 * f,
@@ -125,3 +126,49 @@ Mat4 mat4_from_euler(float rx, float ry, float rz)
     };
 }
 
+Mat4 mat4_mul(const Mat4 *m, const Mat4 *n)
+{
+    return (Mat4){
+        .m11 = (m->m11 * n->m11) + (m->m12 * n->m21) + (m->m13 * n->m31) +
+               (m->m14 * n->m41),
+        .m12 = (m->m11 * n->m12) + (m->m12 * n->m22) + (m->m13 * n->m32) +
+               (m->m14 * n->m42),
+        .m13 = (m->m11 * n->m13) + (m->m12 * n->m23) + (m->m13 * n->m33) +
+               (m->m14 * n->m43),
+        .m14 = (m->m11 * n->m14) + (m->m12 * n->m24) + (m->m13 * n->m34) +
+               (m->m14 * n->m44),
+
+        .m21 = (m->m21 * n->m11) + (m->m22 * n->m21) + (m->m23 * n->m31) +
+               (m->m24 * n->m41),
+        .m22 = (m->m21 * n->m12) + (m->m22 * n->m22) + (m->m23 * n->m32) +
+               (m->m24 * n->m42),
+        .m23 = (m->m21 * n->m13) + (m->m22 * n->m23) + (m->m23 * n->m33) +
+               (m->m24 * n->m43),
+        .m24 = (m->m21 * n->m14) + (m->m22 * n->m24) + (m->m23 * n->m34) +
+               (m->m24 * n->m44),
+
+        .m31 = (m->m31 * n->m11) + (m->m32 * n->m21) + (m->m33 * n->m31) +
+               (m->m34 * n->m41),
+        .m32 = (m->m31 * n->m12) + (m->m32 * n->m22) + (m->m33 * n->m32) +
+               (m->m34 * n->m42),
+        .m33 = (m->m31 * n->m13) + (m->m32 * n->m23) + (m->m33 * n->m33) +
+               (m->m34 * n->m43),
+        .m34 = (m->m31 * n->m14) + (m->m32 * n->m24) + (m->m33 * n->m34) +
+               (m->m34 * n->m44),
+
+        .m41 = (m->m41 * n->m11) + (m->m42 * n->m21) + (m->m43 * n->m31) +
+               (m->m44 * n->m41),
+        .m42 = (m->m41 * n->m12) + (m->m42 * n->m22) + (m->m43 * n->m32) +
+               (m->m44 * n->m42),
+        .m43 = (m->m41 * n->m13) + (m->m42 * n->m23) + (m->m43 * n->m33) +
+               (m->m44 * n->m43),
+        .m44 = (m->m41 * n->m14) + (m->m42 * n->m24) + (m->m43 * n->m34) +
+               (m->m44 * n->m44),
+    };
+}
+Mat4 mat4_from_translation(Vec3 t)
+{
+    Mat4 M = MAT4_IDENTITY;
+    tfm_set_translation(&M, t);
+    return M;
+}

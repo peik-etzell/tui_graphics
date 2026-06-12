@@ -1,18 +1,20 @@
+#include "fs/obj.h"
 #include "geom/box.h"
+#include "geom/square.h"
 #include "math/mat.h"
 #include "math/vec.h"
-#include "output/color.h"
-#include "output/mesh.h"
-#include "output/render.h"
-#include "output/scene.h"
-#include "output/term.h"
-#include "rect.h"
-#include "units.h"
-#include "util.h"
+#include "scene/graph.h"
+#include "scene/node.h"
+#include "util/units.h"
+#include "visual/color.h"
+#include "visual/mesh.h"
+#include "visual/term.h"
 
+#include <bits/time.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <unistd.h>
 
 volatile sig_atomic_t status = 0;
@@ -27,61 +29,70 @@ int main(int argc, char *argv[])
         exit(1);
     }
 
-    Rect viewport = { 0 };
+    Scene *s = scene_create();
+    s->light = (Vec3){ 0, -30, 10 };
+    s->light_color = vec_mul(to_vec3(COLOR_WHITE), 10.f);
 
-    term_size(&viewport.max_x, &viewport.max_y);
-    printf("[%d, %d]\n", viewport.max_x, viewport.max_y);
-
-    Renderer r = renderer_create(viewport);
-
-    Mat mats[] = {
-        { .diffuse = COLOR_RED },
-        { .diffuse = COLOR_GREEN },
-        { .diffuse = COLOR_BLUE },
-    };
-    Vert verts[] = {
-        (Vert){ .p = { 0, -0.7, 1 }, .n = { 0, 0, -1 }, .mat = 0 },
-        (Vert){ .p = { -0.7, 0.7, 1 }, .n = { 0, 0, -1 }, .mat = 1 },
-        (Vert){ .p = { 0.7, 0.7, 1 }, .n = { 0, 0, -1 }, .mat = 2 },
-    };
-
-    Tri tris[] = { (Tri){ 0, 1, 2 } };
-
-    Mesh mesh = {
-        .mats_size = arrlen(mats),
-        .mats = mats,
-
-        .verts_size = arrlen(verts),
-        .verts = verts,
-
-        .tris_size = arrlen(tris),
-        .tris = tris,
-    };
-
-    Scene scene = {
-        .light = { 0, -1, 1 },
-        .light_color = to_vec3(COLOR_WHITE),
-        .world_to_screen = create_projection(deg(80), 16. / 9),
-    };
-    Mat4 mesh_tfm = MAT4_IDENTITY;
-
-    // render_draw_mesh(r, &scene, &mesh_tfm, &mesh);
-
-    mesh_tfm = mat4_from_euler(0.2, 0.7, 2);
-    tfm_set_translation(&mesh_tfm, (Vec3){ .z = 2 });
-
-    Mesh box_mesh = box_create(1, 1, 1, mats[0]);
-    render_draw_mesh(r, &scene, &mesh_tfm, &box_mesh);
-
-    render_ascii(r);
-
-    // while (status != SIGINT)
+    // Floor
     {
-        // printf("sleeping\n");
-        // sleep(1);
+        Node *floor = node_create_child(s->root);
+        floor->mesh = square_create(MAT4_IDENTITY, 10, 10, (Mat){ COLOR_RED });
+
+        Mat4 T = mat4_from_translation((Vec3){ 0, 3.5, 20 });
+        Mat4 R = mat4_from_euler(deg(90), deg(0), deg(0));
+        floor->tfm = mat4_mul(&T, &R);
     }
 
-    renderer_destroy(r);
+    // Box
+    {
+        Node *floor = node_create_child(s->root);
+        floor->mesh = box_create(1.5, 1.5, 1.5, (Mat){ COLOR_GREEN });
+
+        Mat4 T = mat4_from_translation((Vec3){ 4, 2.75, 20 });
+        Mat4 R = mat4_from_euler(deg(0), deg(60), deg(0));
+        floor->tfm = mat4_mul(&T, &R);
+    }
+
+    // Cow
+    Node *cow = node_create_child(s->root);
+    cow->mesh = obj_parse_f("data/cow.obj");
+    cow->tfm = mat4_from_euler(deg(180), 0, 0);
+    tfm_set_translation(&cow->tfm, (Vec3){ 0, 0, .z = 20 });
+
+    const float target_ft = 1.f / 24;
+    struct timespec pre_render, post_render;
+
+    while (status != SIGINT)
+    {
+        clock_gettime(CLOCK_MONOTONIC, &pre_render);
+
+        Mat4 R = mat4_from_euler(0, deg(1), 0);
+        cow->tfm = mat4_mul(&cow->tfm, &R);
+
+        scene_update(s, 0);
+        scene_draw(s);
+
+        clock_gettime(CLOCK_MONOTONIC, &post_render);
+
+        term_move(0, 0);
+        float ft_ms = (post_render.tv_sec - pre_render.tv_sec) * 1000 +
+                      (post_render.tv_nsec - pre_render.tv_nsec) * 1e-6f;
+        printf("%.1f ms", ft_ms);
+        fflush(stdout);
+
+        pre_render.tv_nsec += 1e9f * target_ft;
+        while (pre_render.tv_nsec >= 1e9f)
+        {
+            pre_render.tv_nsec -= 1e9f;
+            pre_render.tv_sec++;
+        }
+
+        while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &pre_render,
+                               0) != 0)
+            ;
+    }
+
+    scene_destroy(s);
 
     return 0;
 }
