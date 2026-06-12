@@ -12,23 +12,23 @@
 #define buf_resize(BUF, n)                                                     \
     do                                                                         \
     {                                                                          \
-        assert((BUF).size <= n);                                               \
-        (BUF).capacity = n;                                                    \
-        (BUF).data = realloc((BUF).data, n * sizeof(*(BUF).data));             \
+        assert((BUF).size <= (n));                                             \
+        (BUF).capacity = (n);                                                  \
+        (BUF).data = realloc((BUF).data, (n) * sizeof(*(BUF).data));           \
         assert((BUF).data);                                                    \
     } while (0)
 
 #define buf_ensure_capacity(BUF, n)                                            \
     do                                                                         \
     {                                                                          \
-        if ((BUF).capacity < n)                                                \
+        if ((BUF).capacity < (n))                                              \
         {                                                                      \
             if ((BUF).capacity < 1)                                            \
                 (BUF).capacity = 1;                                            \
             do                                                                 \
             {                                                                  \
                 (BUF).capacity *= 2;                                           \
-            } while ((BUF).capacity < n);                                      \
+            } while ((BUF).capacity < (n));                                    \
             buf_resize((BUF), (BUF).capacity);                                 \
         }                                                                      \
     } while (0)
