@@ -197,6 +197,12 @@ void render_draw_mesh(Renderer r,
         bc = line_from_points(b, c);
         ca = line_from_points(c, a);
 
+        // Backface?
+        if (signed_distance(ab, c) <= 0)
+        {
+            continue;
+        }
+
         Vec3 tri_z = {
             verts_z[ai],
             verts_z[bi],
