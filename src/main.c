@@ -13,6 +13,7 @@
 
 #include <bits/time.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -34,6 +35,8 @@ int main(int argc, char *argv[])
     s->light = (Vec3){ 5, -10, 10 };
     s->light_color = vec_mul(to_vec3(COLOR_WHITE), 5.f);
 
+    uint32_t tri_count = 0;
+
     // Floor
     {
         Node *floor = node_create_child(s->root);
@@ -42,6 +45,8 @@ int main(int argc, char *argv[])
         Mat4 T = mat4_from_translation((Vec3){ 0, 3.5, 20 });
         Mat4 R = mat4_from_euler(deg(90), deg(0), deg(0));
         floor->tfm = mat4_mul(&T, &R);
+
+        tri_count += floor->mesh->tris_size;
     }
 
     // Box
@@ -52,6 +57,8 @@ int main(int argc, char *argv[])
         Mat4 T = mat4_from_translation((Vec3){ 4, 2.75, 20 });
         Mat4 R = mat4_from_euler(deg(0), deg(60), deg(0));
         box->tfm = mat4_mul(&T, &R);
+
+        tri_count += box->mesh->tris_size;
     }
 
     // Sphere
@@ -60,6 +67,8 @@ int main(int argc, char *argv[])
         sphere->mesh = sphere_create(1, (Mat){ COLOR_GREEN }, 3);
 
         sphere->tfm = mat4_from_translation((Vec3){ -4, 2.5, 20 });
+
+        tri_count += sphere->mesh->tris_size;
     }
 
     // Cow
@@ -67,6 +76,8 @@ int main(int argc, char *argv[])
     cow->mesh = obj_parse_f("data/cow.obj");
     cow->tfm = mat4_from_euler(deg(180), 0, 0);
     tfm_set_translation(&cow->tfm, (Vec3){ 0, 0, .z = 20 });
+
+    tri_count += cow->mesh->tris_size;
 
     const float target_ft = 1.f / 24;
     struct timespec pre_render, post_render;
@@ -87,6 +98,8 @@ int main(int argc, char *argv[])
         float ft_ms = (post_render.tv_sec - pre_render.tv_sec) * 1000 +
                       (post_render.tv_nsec - pre_render.tv_nsec) * 1e-6f;
         printf("%.1f ms", ft_ms);
+        term_line_down();
+        printf("tris: %d", tri_count);
         fflush(stdout);
 
         pre_render.tv_nsec += 1e9f * target_ft;
