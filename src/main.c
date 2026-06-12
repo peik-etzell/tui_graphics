@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
         floor->mesh = square_create(MAT4_IDENTITY, 10, 10, (Mat){ COLOR_RED });
 
         Mat4 T = mat4_from_translation((Vec3){ 0, 3.5, 20 });
-        Mat4 R = mat4_from_euler(deg(90), deg(0), deg(0));
+        Mat4 R = mat4_rx(deg(90));
         floor->tfm = mat4_mul(&T, &R);
 
         tri_count += floor->mesh->tris_size;
@@ -55,7 +55,7 @@ int main(int argc, char *argv[])
         box->mesh = box_create(1.5, 1.5, 1.5, (Mat){ COLOR_GREEN });
 
         Mat4 T = mat4_from_translation((Vec3){ 4, 2.75, 20 });
-        Mat4 R = mat4_from_euler(deg(0), deg(60), deg(0));
+        Mat4 R = mat4_ry(deg(60));
         box->tfm = mat4_mul(&T, &R);
 
         tri_count += box->mesh->tris_size;
@@ -74,33 +74,42 @@ int main(int argc, char *argv[])
     // Cow
     Node *cow = node_create_child(s->root);
     cow->mesh = obj_parse_f("data/cow.obj");
-    cow->tfm = mat4_from_euler(deg(180), 0, 0);
+    cow->tfm = mat4_rz(deg(180));
     tfm_set_translation(&cow->tfm, (Vec3){ 0, 0, .z = 20 });
 
     tri_count += cow->mesh->tris_size;
 
     const float target_ft = 1.f / 24;
-    struct timespec pre_render, post_render;
+    struct timespec last_render, pre_render, post_render;
 
     while (status != SIGINT)
     {
         clock_gettime(CLOCK_MONOTONIC, &pre_render);
+        float dt = (pre_render.tv_sec - last_render.tv_sec) +
+                   (pre_render.tv_nsec - last_render.tv_nsec) * 1e-9f;
 
-        Mat4 R = mat4_from_euler(0, deg(1), 0);
+        last_render = pre_render;
+
+        Mat4 R = mat4_ry(deg(45) * dt);
         cow->tfm = mat4_mul(&cow->tfm, &R);
 
-        scene_update(s, 0);
+        scene_update(s, dt);
         scene_draw(s);
 
         clock_gettime(CLOCK_MONOTONIC, &post_render);
 
-        term_move(0, 0);
-        float ft_ms = (post_render.tv_sec - pre_render.tv_sec) * 1000 +
-                      (post_render.tv_nsec - pre_render.tv_nsec) * 1e-6f;
-        printf("%.1f ms", ft_ms);
-        term_line_down();
-        printf("tris: %d", tri_count);
-        fflush(stdout);
+        // Debug info
+        {
+            term_bg(COLOR_BLACK);
+            term_move(0, 0);
+
+            float ft_ms = (post_render.tv_sec - pre_render.tv_sec) * 1000 +
+                          (post_render.tv_nsec - pre_render.tv_nsec) * 1e-6f;
+            printf("ft: %.1f ms, render: %.1f ms", dt * 1000, ft_ms);
+            term_line_down();
+            printf("tris: %d", tri_count);
+            fflush(stdout);
+        }
 
         pre_render.tv_nsec += 1e9f * target_ft;
         while (pre_render.tv_nsec >= 1e9f)

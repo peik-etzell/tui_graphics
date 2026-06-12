@@ -60,3 +60,6 @@ void mat4_pretty_print(const Mat4 *m);
 
 Mat4 mat4_from_euler(float rx, float ry, float rz);
 Mat4 mat4_from_translation(Vec3 t);
+Mat4 mat4_rx(float rx);
+Mat4 mat4_ry(float ry);
+Mat4 mat4_rz(float rz);

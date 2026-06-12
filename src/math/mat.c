@@ -125,6 +125,43 @@ Mat4 mat4_from_euler(float rx, float ry, float rz)
         1, //
     };
 }
+Mat4 mat4_rx(float rx)
+{
+    float ca = cosf(rx);
+    float sa = sinf(rx);
+
+    return (Mat4){
+        1, 0,  0,   0, //
+        0, ca, -sa, 0, //
+        0, sa, ca,  0, //
+        0, 0,  0,   1, //
+    };
+}
+Mat4 mat4_ry(float ry)
+{
+    float cb = cosf(ry);
+    float sb = sinf(ry);
+
+    return (Mat4){
+        cb,  0, sb, 0, //
+        0,   1, 0,  0, //
+        -sb, 0, cb, 0, //
+        0,   0, 0,  1, //
+    };
+}
+
+Mat4 mat4_rz(float rz)
+{
+    float cg = cosf(rz);
+    float sg = sinf(rz);
+
+    return (Mat4){
+        cg, -sg, 0, 0, //
+        sg, cg,  0, 0, //
+        0,  0,   1, 0, //
+        0,  0,   0, 1, //
+    };
+}
 
 Mat4 mat4_mul(const Mat4 *m, const Mat4 *n)
 {
