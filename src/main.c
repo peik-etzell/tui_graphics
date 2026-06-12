@@ -35,8 +35,6 @@ int main(int argc, char *argv[])
     s->light = (Vec3){ 5, -10, 10 };
     s->light_color = vec_mul(to_vec3(COLOR_WHITE), 5.f);
 
-    uint32_t tri_count = 0;
-
     // Floor
     {
         Node *floor = node_create_child(s->root);
@@ -45,8 +43,6 @@ int main(int argc, char *argv[])
         Mat4 T = mat4_from_translation((Vec3){ 0, 3.5, 20 });
         Mat4 R = mat4_rx(deg(90));
         floor->tfm = mat4_mul(&T, &R);
-
-        tri_count += floor->mesh->tris_size;
     }
 
     // Box
@@ -57,8 +53,6 @@ int main(int argc, char *argv[])
         Mat4 T = mat4_from_translation((Vec3){ 4, 2.75, 20 });
         Mat4 R = mat4_ry(deg(60));
         box->tfm = mat4_mul(&T, &R);
-
-        tri_count += box->mesh->tris_size;
     }
 
     // Sphere
@@ -67,8 +61,6 @@ int main(int argc, char *argv[])
         sphere->mesh = sphere_create(1, (Mat){ COLOR_YELLOW }, 3);
 
         sphere->tfm = mat4_from_translation((Vec3){ -4, 2.5, 20 });
-
-        tri_count += sphere->mesh->tris_size;
     }
 
     // Cow
@@ -77,10 +69,10 @@ int main(int argc, char *argv[])
     cow->tfm = mat4_rz(deg(180));
     tfm_set_translation(&cow->tfm, (Vec3){ 0, 0, .z = 20 });
 
-    tri_count += cow->mesh->tris_size;
-
     const float target_ft = 1.f / 24;
     struct timespec last_render, pre_render, post_render;
+
+    uint32_t tri_count = scene_tri_count(s);
 
     while (status != SIGINT)
     {

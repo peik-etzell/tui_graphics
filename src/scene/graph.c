@@ -74,3 +74,18 @@ void scene_draw(const Scene *scene)
     scene_draw_recurs(scene, MAT4_IDENTITY, scene->root);
     render_ascii(scene->render);
 }
+
+static uint32_t node_tri_count(const Node *node)
+{
+    uint32_t count = 0;
+    if (node->mesh)
+        count += node->mesh->tris_size;
+
+    for (uint32_t i = 0; i < node->children.size; ++i)
+    {
+        count += node_tri_count(node->children.data[i]);
+    }
+    return count;
+}
+
+uint32_t scene_tri_count(const Scene *s) { return node_tri_count(s->root); }

@@ -2,8 +2,10 @@
 
 #include "math/mat.h"
 #include "math/vec.h"
-#include "visual/render.h"
 #include "scene/node.h"
+#include "visual/render.h"
+
+#include <stdint.h>
 
 typedef struct
 {
@@ -23,3 +25,5 @@ void scene_draw(const Scene *s);
 
 Scene *scene_create();
 void scene_destroy(Scene *s);
+
+uint32_t scene_tri_count(const Scene *s);
