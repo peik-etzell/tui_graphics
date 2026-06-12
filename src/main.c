@@ -16,6 +16,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <termios.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -74,15 +75,39 @@ int main(int argc, char *argv[])
 
     uint32_t tri_count = scene_tri_count(s);
 
+    {
+        struct termios t;
+        tcgetattr(STDIN_FILENO, &t);
+        t.c_lflag &= ~ECHO;   // No echo
+        t.c_lflag &= ~ICANON; // Non-canonical mode
+        t.c_cc[VMIN] = 0;     // Polling read
+        t.c_cc[VTIME] = 0;
+        tcsetattr(STDIN_FILENO, TCSANOW, &t);
+    }
+
+    float cow_rot_speed = deg(45);
     while (status != SIGINT)
     {
+        {
+            char c;
+            while (read(STDIN_FILENO, &c, 1) == 1)
+            {
+                if (c == 'k')
+                    cow_rot_speed *= 1.1f;
+                else if (c == 'j')
+                    cow_rot_speed /= 1.1f;
+                else if (c == ' ')
+                    cow_rot_speed *= -1;
+            }
+        }
+
         clock_gettime(CLOCK_MONOTONIC, &pre_render);
         float dt = (pre_render.tv_sec - last_render.tv_sec) +
                    (pre_render.tv_nsec - last_render.tv_nsec) * 1e-9f;
 
         last_render = pre_render;
 
-        Mat4 R = mat4_ry(deg(45) * dt);
+        Mat4 R = mat4_ry(cow_rot_speed * dt);
         cow->tfm = mat4_mul(&cow->tfm, &R);
 
         scene_update(s, dt);
